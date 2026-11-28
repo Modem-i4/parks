@@ -12,7 +12,8 @@ class MarkerReportDataService
     private const REPORT_RELATIONS = [
         'park:id,name,geo_json',
         'park.icon',
-        'tags:id,name',
+        'tags:id,name,tag_group_id',
+        'tags.group',
         'green:id,inventory_number,inventory_number_old,species_id,subplot_id,planting_date,green_state,green_state_changed_at',
         'green.tree:id,inventory_tag,height_m,trunk_circumference_cm',
         'green.subplot:id,plot_id,name',
@@ -35,7 +36,10 @@ class MarkerReportDataService
 
         return Marker::query()
             ->select(['id', 'park_id', 'type', 'coordinates'])
-            ->with(self::REPORT_RELATIONS)
+            ->with([
+                ...self::REPORT_RELATIONS,
+                'tags' => fn ($query) => $query->visibleTo(auth()->user()),
+            ])
             ->whereIn('id', $ids)
             ->get()
             ->sortBy(fn (Marker $marker) => $order[$marker->id] ?? PHP_INT_MAX)

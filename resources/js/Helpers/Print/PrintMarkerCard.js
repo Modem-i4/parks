@@ -1,6 +1,7 @@
 import axios from 'axios'
 import { getCoordsFromMarker } from '@/Helpers/Maps/MapHelper'
 import { getMarkerTitle, typeUkr } from '@/Helpers/Maps/GetMarkerTitle'
+import { groupTags } from '@/Helpers/groupTags'
 
 const greenStateLabels = {
   planned: 'Лунка',
@@ -164,16 +165,14 @@ function typeSpecificRows(marker) {
 }
 
 function tagsSection(tags = []) {
-  if (!tags.length) return ''
-
-  return `
+  return groupTags(tags).map(group => `
     <section>
-      <h2>Теги</h2>
+      <h2>${escapeHtml(group.name)}</h2>
       <div class="tags">
-        ${tags.map(tag => `<span>${escapeHtml(tag.name)}</span>`).join('')}
+        ${group.tags.map(tag => `<span>${escapeHtml(tag.name)}</span>`).join('')}
       </div>
     </section>
-  `
+  `).join('')
 }
 
 function worksSection(works = []) {

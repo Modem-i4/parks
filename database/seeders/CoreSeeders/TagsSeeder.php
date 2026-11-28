@@ -4,6 +4,7 @@ namespace Database\Seeders\CoreSeeders;
 
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use App\Models\TagGroup;
 
 class TagsSeeder extends Seeder
 {
@@ -29,7 +30,11 @@ class TagsSeeder extends Seeder
         foreach ($tags as $tag) {
             DB::table('tags')->updateOrInsert(
                 ['name' => $tag['name'], 'type' => $tag['type']],
-                ['public' => $tag['public'], 'custom' => false],
+                fn (bool $exists) => [
+                    'public' => $tag['public'],
+                    'custom' => false,
+                    ...($exists ? [] : ['tag_group_id' => TagGroup::orderBy('id')->value('id')]),
+                ],
             );
         }
     }

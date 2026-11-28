@@ -164,7 +164,7 @@ defineExpose({ forceImageUpdate })
 
     <TagList v-model="props.marker.tags" :loading="props.loading" />
     <div class="bg-white rounded px-4 text-gray-600 h-6 w-full" 
-      v-if="!props.marker.tags?.lenght" 
+      v-if="!props.marker.tags?.length"
     /> <!-- Spacer -->
 
 <div

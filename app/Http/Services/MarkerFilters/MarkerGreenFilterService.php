@@ -21,7 +21,7 @@ class MarkerGreenFilterService {
 
         if (!empty($filters['general']['common_tags'])) {
             $query->whereHas('tags', function ($q) use ($filters) {
-                $q->whereIn('tag_id', $filters['general']['common_tags']);
+                $q->visibleTo(auth()->user())->whereIn('tag_id', $filters['general']['common_tags']);
             });
         }
 
@@ -33,7 +33,7 @@ class MarkerGreenFilterService {
 
                         if (!empty($filters[$slug]['tags'])) {
                             $q1->whereHas('tags', function ($t) use ($filters, $slug) {
-                                $t->whereIn('tag_id', $filters[$slug]['tags']);
+                                $t->visibleTo(auth()->user())->whereIn('tag_id', $filters[$slug]['tags']);
                             });
                         }
 

@@ -4,6 +4,7 @@ namespace App\Http\Services;
 
 use App\Enums\GreenType;
 use App\Enums\TagType;
+use App\Enums\UserRole;
 use App\Models\Green;
 use App\Models\Marker;
 use Illuminate\Support\Facades\DB;
@@ -24,6 +25,12 @@ class UpdateMarkerService
 
             if (array_key_exists('tags', $data)) {
                 $tagIds = collect($data['tags'])->pluck('id')->toArray();
+                if (! auth()->user()?->atLeast(UserRole::VIEWER)) {
+                    // Editing visible tags must preserve assignments from private groups.
+                    $privateIds = $marker->tags()->whereHas('group', fn ($query) => $query->where('public', false))
+                        ->pluck('tags.id')->all();
+                    $tagIds = array_merge($tagIds, $privateIds);
+                }
                 $marker->tags()->sync($tagIds);
             }
 

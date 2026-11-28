@@ -4,6 +4,7 @@ namespace App\Http\Services;
 
 use App\Enums\GreenType;
 use App\Enums\TagType;
+use App\Models\Tag;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -27,7 +28,9 @@ class ValidateMarkerService
             }],
             'description' => ['sometimes', 'nullable', 'string'],
             'tags' => ['sometimes', 'array'],
-            'tags.*.id' => ['required', 'integer', 'exists:tags,id'],
+            'tags.*.id' => ['required', 'integer', Rule::exists('tags', 'id')->where(
+                fn ($query) => $query->whereIn('id', Tag::visibleTo(auth()->user())->select('id'))
+            )],
 
             'green.inventory_number' => ['sometimes', 'nullable', 'string'],
             'green.plot_id' => ['sometimes', 'nullable', 'exists:plots,id'],

@@ -1,54 +1,56 @@
 <script setup>
+import { computed, onMounted, ref } from 'vue'
 import { useCrudList } from '@/Helpers/Dictionaries/useCrudList'
-import { useSearchFilter } from '@/Helpers/Dictionaries/useSearchFilter'
-import TagNode from '../Tags/TagNode.vue'
 import LoadingLineIndicator from '@/Components/Custom/LoadingLineIndicator.vue'
-import { computed, onMounted } from 'vue'
-import BasicAddForm from '../Custom/BasicAddForm.vue'
-
-const {
-  items: tags,
-  isLoading,
-  load,
-  handleCreate,
-  handleUpdate,
-  handleDelete
-} = useCrudList('/api/tags')
-
-const {
-  query: searchQuery,
-  filtered: filteredTags
-} = useSearchFilter(tags)
+import BasicAddForm from '@/Components/Custom/BasicAddForm.vue'
+import TagGroupNode from '@/Components/Tags/TagGroupNode.vue'
 
 const props = defineProps({ type: String })
 const emit = defineEmits(['selectTag'])
 
-function sortTagsByName(tags) {
-  return [...tags].sort((a, b) => (a.name || '').localeCompare(b.name || '', 'uk', {
-    sensitivity: 'base'
-  }))
-}
+const tagsCrud = useCrudList('/api/tags')
+const groupsCrud = useCrudList('/api/tag-groups')
+const searchQuery = ref('')
+const error = ref('')
+const newGroupForm = { name: '', public: false }
+const isLoading = computed(() => tagsCrud.isLoading.value || groupsCrud.isLoading.value)
+const searching = computed(() => !!searchQuery.value.trim())
 
-function isNodeExpanded(type) {
-  return type === 'all' || type === props.type
-}
-
-const groupedTags = computed(() => {
-  const map = {}
-  for (const tag of sortTagsByName(filteredTags.value)) {
-    if (!map[tag.type]) map[tag.type] = []
-    map[tag.type].push(tag)
-  }
-  return map
+const filteredGroups = computed(() => {
+  const query = searchQuery.value.trim().toLocaleLowerCase('uk')
+  return groupsCrud.items.value.map(group => {
+    const matchesGroup = group.name.toLocaleLowerCase('uk').includes(query)
+    const allTags = tagsCrud.items.value.filter(tag => tag.tag_group_id === group.id)
+    const tags = allTags.filter(tag => (
+      !query || matchesGroup || tag.name.toLocaleLowerCase('uk').includes(query)
+    ))
+    return { ...group, tags, tagCount: allTags.length }
+  }).filter(group => !query || group.name.toLocaleLowerCase('uk').includes(query) || group.tags.length)
 })
 
-onMounted(load)
+async function mutate(action, payload, refreshTags = false) {
+  error.value = ''
+  try {
+    await action(payload)
+    if (refreshTags) await tagsCrud.load()
+  } catch (err) {
+    error.value = Object.values(err.response?.data?.errors || {}).flat().join(' ') || 'Не вдалося зберегти зміни.'
+  }
+}
+
+onMounted(async () => {
+  try {
+    await Promise.all([groupsCrud.load(), tagsCrud.load()])
+  } catch {
+    error.value = 'Не вдалося завантажити теги.'
+  }
+})
 </script>
 
 <template>
   <div class="space-y-4 pb-3 relative">
     <div class="sticky top-0 z-10 bg-white">
-      <LoadingLineIndicator :isLoading />
+      <LoadingLineIndicator :isLoading="isLoading" />
       <input
         v-model="searchQuery"
         type="text"
@@ -56,30 +58,39 @@ onMounted(load)
         class="w-full px-3 py-2 border rounded"
       />
     </div>
+    <p v-if="error" role="alert" class="text-sm text-red-600">{{ error }}</p>
+
     <BasicAddForm
-      label="тег"
-      :fields="['name', 'type']"
-      :defaultForm="{ name: '', type: 'all' }"
-      :typeOptions="{
-        'tree': 'для дерев',
-        'bush': 'для кущів',
-        'hedge': 'для живоплотів',
-        'flower': 'для квіток',
-        'infrastructure': 'інфраструктурний',
-        'all': 'спільний'
-      }"
-      @create="handleCreate"
+      label="групу тегів"
+      :defaultForm="newGroupForm"
+      @create="mutate(groupsCrud.handleCreate, $event)"
+    >
+      <template #extra="{ form }">
+        <label class="flex items-center gap-2 text-sm text-gray-600">
+          <input v-model="form.public" type="checkbox" class="rounded border-gray-300" />
+          Публічно видиме
+        </label>
+      </template>
+    </BasicAddForm>
+
+    <TagGroupNode
+      v-for="group in filteredGroups"
+      :key="group.id"
+      :group="group"
+      :groups="groupsCrud.items.value"
+      :type="props.type"
+      :expanded="group.id === groupsCrud.items.value[0]?.id"
+      :searching="searching"
+      :busy="isLoading"
+      @update-group="mutate(groupsCrud.handleUpdate, $event, true)"
+      @delete-group="mutate(groupsCrud.handleDelete, $event)"
+      @create-tag="mutate(tagsCrud.handleCreate, $event)"
+      @update-tag="mutate(tagsCrud.handleUpdate, $event)"
+      @delete-tag="mutate(tagsCrud.handleDelete, $event)"
+      @selectTag="emit('selectTag', $event)"
     />
-    <div v-for="(tags, type) in groupedTags" :key="type">
-      <TagNode
-        :type="type"
-        :tags="tags"
-        :expanded="isNodeExpanded(type)"
-        @create="handleCreate"
-        @update="handleUpdate"
-        @delete="handleDelete"
-        @selectTag="emit('selectTag', $event)"
-      />
-    </div>
+    <p v-if="searching && !filteredGroups.length && !isLoading" class="text-sm text-gray-500 px-2">
+      Нічого не знайдено.
+    </p>
   </div>
 </template>

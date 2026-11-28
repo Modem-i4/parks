@@ -1,18 +1,19 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import TagItem from './TagItem.vue'
 import ArrowIcon from '@/Components/Custom/Icons/ArrowIcon.vue'
 
 const props = defineProps({
   type: String,
   tags: Array,
+  groups: Array,
   expanded: {
     type: Boolean,
     default: false
   }
 })
 
-const emit = defineEmits(['create', 'update', 'delete', 'selectTag'])
+const emit = defineEmits(['update', 'delete', 'selectTag'])
 
 const typeUkr = {
   tree: 'Дерева',
@@ -24,6 +25,7 @@ const typeUkr = {
 }
 
 const expanded = ref(props.expanded)
+watch(() => props.expanded, value => { expanded.value = value })
 </script>
 <template>
   <div class="space-y-1">
@@ -53,6 +55,7 @@ const expanded = ref(props.expanded)
           v-for="item in tags"
           :key="item.id"
           :item="item"
+          :groups="groups"
           @update="emit('update', $event)"
           @delete="emit('delete', $event)"
           @selectTag="emit('selectTag', $event)"

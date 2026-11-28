@@ -14,7 +14,8 @@ class MarkerService
         'green.hedge',
         'green.flower',
         'infrastructure',
-        'tags:id,name,public,custom,type',
+        'tags:id,name,public,custom,type,tag_group_id',
+        'tags.group',
 
         'green.hedge.hedge_row',
         'green.hedge.hedge_shape',
@@ -32,12 +33,12 @@ class MarkerService
 
     public function findById(int $id): Marker
     {
-        return Marker::with(self::RELATIONS)->findOrFail($id);
+        return Marker::with(self::relations())->findOrFail($id);
     }
 
     public function findByInventory(string $inv): ?Marker
     {
-        return Marker::with(self::RELATIONS)
+        return Marker::with(self::relations())
             ->whereHas('green', fn ($q) => $q
                 ->where('inventory_number', $inv)
                 ->orWhere('inventory_number_old', $inv))
@@ -49,7 +50,7 @@ class MarkerService
         $number = trim($number);
         $inventoryTag = $this->normalizeInventoryTag($number);
 
-        return Marker::with(self::RELATIONS)
+        return Marker::with(self::relations())
             ->where(function ($query) use ($number, $inventoryTag) {
                 $query->whereHas(
                     'green',
@@ -66,6 +67,14 @@ class MarkerService
                 }
             })
             ->first();
+    }
+
+    public static function relations(): array
+    {
+        return [
+            ...self::RELATIONS,
+            'tags' => fn ($query) => $query->visibleTo(auth()->user()),
+        ];
     }
 
     private function normalizeInventoryTag(string $number): ?string

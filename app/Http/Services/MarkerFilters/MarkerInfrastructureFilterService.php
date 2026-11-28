@@ -15,7 +15,7 @@ class MarkerInfrastructureFilterService {
 
             if (!empty($filters['tags'])) {
                 $q->whereHas('tags', function ($t) use ($filters) {
-                    $t->whereIn('tag_id', $filters['tags']);
+                    $t->visibleTo(auth()->user())->whereIn('tag_id', $filters['tags']);
                 });
             }
         });

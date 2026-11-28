@@ -23,7 +23,7 @@ class ExportService
             return response()->json(['message' => 'No markers provided'], 422);
         }
 
-        $markers = Marker::with(MarkerService::RELATIONS)
+        $markers = Marker::with(MarkerService::relations())
             ->whereIn('id', $ids)
             ->get();
 

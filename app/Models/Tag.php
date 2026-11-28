@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use App\Enums\TagType;
 use App\Models\Concerns\LogsChanges;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Class Tag
@@ -31,6 +33,7 @@ class Tag extends Model
 	protected $casts = [
 		'public' => 'bool',
 		'custom' => 'bool',
+		'tag_group_id' => 'int',
 		'type' => TagType::class
 	];
 
@@ -38,8 +41,26 @@ class Tag extends Model
 		'name',
 		'public',
 		'custom',
+		'tag_group_id',
 		'type'
 	];
+
+	protected static function booted(): void
+	{
+		static::creating(function (Tag $tag) {
+			$tag->tag_group_id ??= TagGroup::orderBy('id')->value('id');
+		});
+	}
+
+	public function group(): BelongsTo
+	{
+		return $this->belongsTo(TagGroup::class, 'tag_group_id');
+	}
+
+	public function scopeVisibleTo(Builder $query, ?User $user): Builder
+	{
+		return $query->whereHas('group', fn (Builder $groups) => $groups->visibleTo($user));
+	}
 
 	public function markers()
 	{

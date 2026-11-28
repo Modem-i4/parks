@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { GetFilterTargetNode, GetOrCreateFilterTargetNode } from '@/Helpers/Maps/GetFilterTargetNode'
+import { groupTags } from '@/Helpers/groupTags'
 
 const props = defineProps({
   node: Object,
@@ -9,6 +10,9 @@ const props = defineProps({
 })
 
 const isBig = computed(() => props.node.size === 'big')
+const optionGroups = computed(() => ['tags', 'common_tags'].includes(props.node.slug)
+  ? groupTags(props.node.options).map(group => ({ id: group.id, name: group.name, options: group.tags }))
+  : [{ id: props.node.slug, name: props.node.name, options: props.node.options }])
 
 const selectedValues = computed(() => GetFilterTargetNode(props.filters, [...props.path, props.node.slug]))
 
@@ -59,50 +63,52 @@ const handleCheckboxChange = (id, event) => {
 
 <template>
   <div class="space-y-1 px-2" v-if="node.options?.length">
-    <div class="font-medium">{{ node.name }}</div>
-    <div class="flex flex-wrap gap-2">
-      <template v-if="node.type === 'multiselect'">
-        <label
-          v-for="opt in node.options"
-          :key="opt.id"
-          class="inline-flex w-max min-w-[calc(50%-0.25rem)] max-w-full shrink-0 items-center space-x-1"
-        >
-          <input
-            type="checkbox"
-            class="shrink-0"
-            :value="opt.name"
-            :checked="isSelected(opt.id)"
-            @change="handleCheckboxChange(opt.id, $event)"
+    <section v-for="group in optionGroups" :key="group.id" class="space-y-1">
+      <div class="font-medium">{{ group.name }}</div>
+      <div class="flex flex-wrap gap-2">
+        <template v-if="node.type === 'multiselect'">
+          <label
+            v-for="opt in group.options"
+            :key="opt.id"
+            class="inline-flex w-max min-w-[calc(50%-0.25rem)] max-w-full shrink-0 items-center space-x-1"
           >
-          <span>{{ opt.name }}</span>
-        </label>
-      </template>
-
-      <template v-if="node.type === 'infrastructureSelect'">
-
-        <label
-          v-for="opt in node.options"
-          :key="opt.id"
-          class="flex items-center justify-between w-full"
-        >
-          <div class="flex items-center gap-2">
-            <img
-              v-if="opt.icon"
-              :src="opt.icon"
-              class="object-contain"
-              :class="isBig ? 'w-8 h-8' : 'w-6 h-6'"
-              alt="icon"
+            <input
+              type="checkbox"
+              class="shrink-0"
+              :value="opt.name"
+              :checked="isSelected(opt.id)"
+              @change="handleCheckboxChange(opt.id, $event)"
             >
-            <span class="text-md" :class="{'font-semibold' : isBig}">{{ opt.name }}</span>
-          </div>
-          <input
-            type="checkbox"
-            :value="opt.name"
-            :checked="isSelected(opt.id)"
-            @change="handleCheckboxChange(opt.id, $event)"  
-          />
-        </label>
-      </template>
-    </div>
+            <span>{{ opt.name }}</span>
+          </label>
+        </template>
+
+        <template v-if="node.type === 'infrastructureSelect'">
+
+          <label
+            v-for="opt in group.options"
+            :key="opt.id"
+            class="flex items-center justify-between w-full"
+          >
+            <div class="flex items-center gap-2">
+              <img
+                v-if="opt.icon"
+                :src="opt.icon"
+                class="object-contain"
+                :class="isBig ? 'w-8 h-8' : 'w-6 h-6'"
+                alt="icon"
+              >
+              <span class="text-md" :class="{'font-semibold' : isBig}">{{ opt.name }}</span>
+            </div>
+            <input
+              type="checkbox"
+              :value="opt.name"
+              :checked="isSelected(opt.id)"
+              @change="handleCheckboxChange(opt.id, $event)"
+            />
+          </label>
+        </template>
+      </div>
+    </section>
   </div>
 </template>

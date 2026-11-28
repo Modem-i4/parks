@@ -13,6 +13,7 @@ use App\Http\Controllers\MediaController;
 use App\Http\Controllers\MediaLibraryController;
 use App\Http\Controllers\RecommendationController;
 use App\Http\Controllers\TagController;
+use App\Http\Controllers\TagGroupController;
 use App\Http\Controllers\HedgeRowController;
 use App\Http\Controllers\HedgeShapeController;
 use App\Http\Controllers\HomeController;
@@ -90,6 +91,12 @@ Route::prefix('api')->group(function () {
     Route::get('/species/{type}', [SpeciesController::class, 'index']);
     Route::get('/infrastructureType', [InfrastructureTypeController::class, 'get']);
     Route::get('/tags/{type?}', [TagController::class, 'index']);
+    Route::get('/tag-groups', [TagGroupController::class, 'index']);
+    Route::middleware('can:editDictionaries')->group(function () {
+        Route::post('/tag-groups', [TagGroupController::class, 'store']);
+        Route::patch('/tag-groups/{tagGroup}', [TagGroupController::class, 'update']);
+        Route::delete('/tag-groups/{tagGroup}', [TagGroupController::class, 'destroy']);
+    });
     // ========= view =========
     Route::middleware('can:view')->group(function () {
         // Media Lib

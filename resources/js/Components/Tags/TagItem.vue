@@ -4,7 +4,7 @@ import SecondaryButton from '@/Components/Default/SecondaryButton.vue'
 import { ref, computed } from 'vue'
 import { isMobile } from '@/Helpers/isMobileHelper'
 
-const props = defineProps({ item: Object, level: Number })
+const props = defineProps({ item: Object, level: Number, groups: { type: Array, default: () => [] } })
 const emit = defineEmits(['update', 'delete', 'selectTag'])
 
 const typeUkr = {
@@ -19,7 +19,7 @@ const typeUkr = {
 const isEditing = ref(false)
 const confirmingDelete = ref(false)
 const showErrors = ref(false)
-const form = ref({ name: props.item.name, type: props.item.type })
+const form = ref({ name: props.item.name, type: props.item.type, tag_group_id: props.item.tag_group_id })
 
 const nameError = computed(() => {
   if (!showErrors.value) return ''
@@ -39,6 +39,7 @@ function saveEdit() {
 function startEdit() {
   form.value.name = props.item.name
   form.value.type = props.item.type
+  form.value.tag_group_id = props.item.tag_group_id
   showErrors.value = false
   isEditing.value = true
 }
@@ -64,6 +65,7 @@ function cancelDelete() {
 
 <template>
   <EditableItemWrapper
+    :class="{ 'tag-editing': isEditing }"
     :item="props.item"
     :form="form"
     :isEditing="isEditing"
@@ -75,21 +77,20 @@ function cancelDelete() {
     @confirmDelete="confirmDelete"
     @cancelDelete="cancelDelete"
     @toggleDelete="toggleDelete"
-    @select="() => emit('selectTag', props.item)"
+    @select="() => { if (!isEditing) emit('selectTag', props.item) }"
   >
-    <template #extra>
-      <div class="text-xs text-gray-600 flex-[0.4]">
-        <template v-if="isEditing">
-          <select
-            v-model="form.type"
-            class="text-xs rounded border border-gray-300 px-1 py-0.5"
-          >
-            <option v-for="(label, type) in typeUkr" :key="type" :value="type">{{ label }}</option>
-          </select>
-        </template>
-        <template v-else>
-          {{ typeUkr[props.item.type] }}
-        </template>
+    <template v-if="isEditing" #extra>
+      <div class="text-xs text-gray-600 flex-[0.4] space-y-1" @click.stop>
+        <select
+          v-model="form.type"
+          class="text-xs rounded border border-gray-300 px-1 py-0.5"
+        >
+          <option v-for="(label, type) in typeUkr" :key="type" :value="type">{{ label }}</option>
+        </select>
+        <select v-model="form.tag_group_id" aria-label="Група тегів"
+          class="text-xs rounded border border-gray-300 px-1 py-0.5 max-w-full">
+          <option v-for="group in groups" :key="group.id" :value="group.id">{{ group.name }}</option>
+        </select>
       </div>
     </template>
     <template #actions>
@@ -98,3 +99,18 @@ function cancelDelete() {
     </template>
   </EditableItemWrapper>
 </template>
+
+<style scoped>
+@media (max-width: 640px) {
+  .tag-editing :deep(.flex-1) {
+    min-width: 0;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .tag-editing :deep(.flex-1 > :not(:first-child)) {
+    margin-left: 0;
+    margin-right: 0;
+  }
+}
+</style>

@@ -41,7 +41,7 @@ class MarkerFilterConfigService {
             })->toArray();
         $parks = $this->getParkOptions($userRole);
 
-        $tags = Tag::select('id', 'name', 'type')
+        $tags = Tag::visibleTo(Auth::user())->with('group')->select('id', 'name', 'type', 'tag_group_id')
             ->orderBy('name')->get()->groupBy('type')
             ->map(fn ($items) => $items->values()->toArray());
         return [ 

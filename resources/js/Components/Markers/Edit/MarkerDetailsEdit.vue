@@ -123,7 +123,7 @@ async function save() {
         marker.value.description = response.data.description
         if (marker.value.green)
           marker.value.green.green_state_changed_at = response.data.green_state_changed_at
-        const keysToCopy = ['coordinates', 'description', 'type', 'plot_id', 'green', 'infrastructure']
+        const keysToCopy = ['coordinates', 'description', 'type', 'plot_id', 'green', 'infrastructure', 'tags']
         for (const key of keysToCopy) {
           if (key in marker.value)
             parkStore.selectedMarker[key] = marker.value[key]
@@ -437,7 +437,6 @@ const selectHedgeRow = (row) => {
     </div>
     
     <div v-if="marker" class="bg-white rounded px-4 py-4 space-y-1">
-      <h3 class="text-lg font-semibold text-gray-800">Теги</h3>
       <SelectWithSearchAndAdd
         mode="tags"
         class="space-y-1"

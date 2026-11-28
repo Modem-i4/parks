@@ -79,6 +79,7 @@ function submit() {
             </div>
           </template>
 
+          <slot name="extra" :form="form" />
           <PrimaryButton @click="submit">Додати</PrimaryButton>
         </div>
       </div>
